@@ -298,12 +298,38 @@ enum AppLauncher {
 
     static func openGemini(standaloneAppWindow: Bool) -> String {
         if standaloneAppWindow {
+            // 1. Prefer running native Gemini desktop app (excluding Gemini Pets itself)
+            let running = NSWorkspace.shared.runningApplications.first { app in
+                let name = (app.localizedName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                return name.caseInsensitiveCompare("Gemini") == .orderedSame
+            }
+            if let app = running {
+                app.activate(options: [.activateIgnoringOtherApps])
+                return "Focused Gemini Desktop! ✦"
+            }
+
+            // 2. Launch native Gemini.app if installed
+            let fm = FileManager.default
+            let nativeApps = [
+                "/Applications/Gemini.app",
+                fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/Gemini.app").path
+            ]
+            for appPath in nativeApps where fm.fileExists(atPath: appPath) {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                p.arguments = ["-a", appPath]
+                if (try? p.run()) != nil {
+                    return "Opening Gemini Desktop! ✦"
+                }
+            }
+
+            // 3. Fallback: Chrome/Brave/Edge standalone web app window
             let browsers = [
                 "/Applications/Google Chrome.app",
                 "/Applications/Brave Browser.app",
                 "/Applications/Microsoft Edge.app"
             ]
-            for browser in browsers where FileManager.default.fileExists(atPath: browser) {
+            for browser in browsers where fm.fileExists(atPath: browser) {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
                 p.arguments = ["-na", browser, "--args", "--app=\(geminiURL)"]

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create as draft (e.g. v1.1.0)"
+        description: "Release tag to create as draft (e.g. v1.0.0)"
         required: false
         type: string
 
@@ -25,13 +25,15 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish Release binary
+      - name: Publish standalone Windows EXE
         run: >
           dotnet publish src/GeminiPets/GeminiPets.csproj
           -c Release
           -r win-x64
           --self-contained false
-          -o dist/windows/src/GeminiPets/bin/Release/net10.0-windows
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o dist/windows
           --nologo
 
       - name: Stage Windows bundle & self-test
@@ -40,17 +42,20 @@ jobs:
           $stage = "dist/windows"
           Copy-Item -Path "pets","plugin","tools" -Destination $stage -Recurse -Force
           Copy-Item -Path "Start-GeminiPet.cmd","Stop-GeminiPet.cmd","Install-PluginWindows.cmd","README.md" -Destination $stage -Force
-          $exe = "$stage/src/GeminiPets/bin/Release/net10.0-windows/GeminiPets.exe"
+          $exe = "$stage/GeminiPets.exe"
           $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) {
             throw "Windows release self-test failed with exit code $($p.ExitCode)"
           }
           Compress-Archive -Path "$stage/*" -DestinationPath "dist/gemini-pets-windows-x64.zip" -Force
+          Copy-Item "$stage/GeminiPets.exe" "dist/GeminiPets.exe" -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: dist/gemini-pets-windows-x64.zip
+          path: |
+            dist/GeminiPets.exe
+            dist/gemini-pets-windows-x64.zip
           retention-days: 14
 
   build-macos:
@@ -81,7 +86,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    if: always() && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success') && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -101,10 +106,10 @@ jobs:
             TAG="${{ inputs.tag }}"
             DRAFT_FLAG="--draft"
           fi
+          ls -la release-assets/
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
             --title "Gemini Pets $TAG" \
             --generate-notes \
             $DRAFT_FLAG \
-            release-assets/gemini-pets-windows-x64.zip \
-            release-assets/gemini-pets-macos.zip
+            release-assets/*

@@ -90,15 +90,43 @@ namespace GeminiPets.Services
         {
             try
             {
-                IntPtr existing = FindGeminiBrowserWindow();
-                if (existing != IntPtr.Zero && standaloneAppWindow)
-                {
-                    ForceForegroundWindow(existing);
-                    return "Focused Gemini! *happy snort*";
-                }
-
                 if (standaloneAppWindow)
                 {
+                    // 1. Prefer native Gemini Desktop App window if already visible
+                    IntPtr nativeWin = FindNativeGeminiWindow();
+                    if (nativeWin != IntPtr.Zero)
+                    {
+                        ForceForegroundWindow(nativeWin);
+                        return "Focused Gemini Desktop! ✦";
+                    }
+
+                    // 2. Launch/activate native Gemini Desktop App (including tray-minimized instances)
+                    string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                    string[] nativeCandidates =
+                    {
+                        Path.Combine(localApp, "Google", "Gemini", "Gemini.exe"),
+                        Path.Combine(localApp, "Google", "Gemini", "GeminiAppLauncher.exe"),
+                        Path.Combine(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Gemini.lnk")
+                    };
+
+                    foreach (string candidate in nativeCandidates)
+                    {
+                        if (File.Exists(candidate))
+                        {
+                            Process.Start(new ProcessStartInfo(candidate) { UseShellExecute = true });
+                            return "Opening Gemini Desktop! ✦";
+                        }
+                    }
+
+                    // 3. Fallback: existing Chrome/Edge Gemini window or --app web window
+                    IntPtr existing = FindGeminiBrowserWindow();
+                    if (existing != IntPtr.Zero)
+                    {
+                        ForceForegroundWindow(existing);
+                        return "Focused Gemini! *happy snort*";
+                    }
+
                     string[] candidates =
                     {
                         @"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -225,6 +253,49 @@ namespace GeminiPets.Services
                 if (!IsWindowVisible(hWnd)) return true;
                 GetWindowThreadProcessId(hWnd, out uint pid);
                 if (!agyPids.Contains(pid)) return true;
+
+                string title = GetWindowTitle(hWnd);
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    found = hWnd;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+
+            return found;
+        }
+
+        private static IntPtr FindNativeGeminiWindow()
+        {
+            var geminiPids = new HashSet<uint>();
+            foreach (Process p in Process.GetProcessesByName("Gemini"))
+            {
+                try
+                {
+                    geminiPids.Add((uint)p.Id);
+                    IntPtr main = p.MainWindowHandle;
+                    if (main != IntPtr.Zero && IsWindowVisible(main))
+                    {
+                        return main;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            if (geminiPids.Count == 0)
+            {
+                return IntPtr.Zero;
+            }
+
+            IntPtr found = IntPtr.Zero;
+            EnumWindows((hWnd, _) =>
+            {
+                if (!IsWindowVisible(hWnd)) return true;
+                GetWindowThreadProcessId(hWnd, out uint pid);
+                if (!geminiPids.Contains(pid)) return true;
 
                 string title = GetWindowTitle(hWnd);
                 if (!string.IsNullOrWhiteSpace(title))

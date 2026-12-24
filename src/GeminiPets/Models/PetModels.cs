@@ -21,17 +21,16 @@ namespace GeminiPets.Models
             for (int i = 0; i < 6 && dir != null; i++)
             {
                 if (Directory.Exists(Path.Combine(dir.FullName, "src", "GeminiPets")) ||
-                    File.Exists(Path.Combine(dir.FullName, "Start-GeminiPet.cmd")))
+                    File.Exists(Path.Combine(dir.FullName, "Start-GeminiPet.cmd")) ||
+                    Directory.Exists(Path.Combine(dir.FullName, "pets")))
                 {
                     return dir.FullName;
                 }
                 dir = dir.Parent;
             }
 
-            string defaultDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "git", "gemini-pets");
-            return defaultDir;
+            // Standalone exe downloaded outside the repo: store pets/ and state/ beside the executable
+            return AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
 
         public static void EnsureDirectories()

@@ -5,8 +5,8 @@
 A Codex-style native desktop companion for **Google Antigravity** and **Gemini** on **Windows & macOS**, featuring **Cletus the happy snorty snotty pug bud**.
 
 ## Controls
-- **Single Left-Click**: Focuses your open Antigravity desktop window (or launches Antigravity)
-- **Double Left-Click**: Opens/focuses **Gemini** in a dedicated standalone app window (`--app=https://gemini.google.com`)
+- **Single Left-Click**: Focuses your open **Antigravity Desktop** window (or launches Antigravity)
+- **Double Left-Click**: Focuses/opens the native **Gemini Desktop App** (falls back to a Chrome/Edge `--app=https://gemini.google.com` window or default browser if not installed)
 - **Drag**: Move Cletus anywhere across single or multi-monitor / Retina setups — stays locked under your cursor! Push the cursor against a true outer left/right screen edge to **Tuck Away** (hover to peek him back out)
 - **Right-Click**: Floating menu — Antigravity, Gemini App, Gemini Browser Tab, Quick Prompt, Tuck Away, Mini Pill Mode, Switch Pet, Preview Animations, Desk Roaming, Run at Startup / Login, Quit
 - **Global Hotkey on Windows (`Win+Alt+P`)**: Wake Cletus and toggle the floating Quick Prompt bar (`Copy & AGY` or `Run agy CLI`)
@@ -17,10 +17,12 @@ A Codex-style native desktop companion for **Google Antigravity** and **Gemini**
 ---
 
 ## Quick Start — Windows
-- Launch: [`Start-GeminiPet.cmd`](./Start-GeminiPet.cmd)
-- Stop: [`Stop-GeminiPet.cmd`](./Stop-GeminiPet.cmd)
-- Install/refresh plugin: [`Install-PluginWindows.cmd`](./Install-PluginWindows.cmd)
-- Build manually: `dotnet build src\GeminiPets\GeminiPets.csproj -c Release`
+- **Prebuilt download**: Grab `GeminiPets.exe` or `gemini-pets-windows-x64.zip` from [**GitHub Releases**](https://github.com/ElliotCLawrence/gemini-pets/releases) (requires the .NET 10 Desktop Runtime).
+- **From source**:
+  - Launch: [`Start-GeminiPet.cmd`](./Start-GeminiPet.cmd)
+  - Stop: [`Stop-GeminiPet.cmd`](./Stop-GeminiPet.cmd)
+  - Install/refresh plugin: [`Install-PluginWindows.cmd`](./Install-PluginWindows.cmd)
+  - Build manually: `dotnet build src\GeminiPets\GeminiPets.csproj -c Release`
 
 ## Quick Start — macOS
 Requires Xcode Command Line Tools (`xcode-select --install` for `swiftc`):
