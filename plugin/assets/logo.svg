@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Transparent margin (~12px) baked in for clean light/dark plugin cards -->
+  <!-- Floppy dark pug ears -->
+  <rect x="20" y="34" width="22" height="30" rx="6" fill="#2E221E" />
+  <rect x="86" y="34" width="22" height="30" rx="6" fill="#2E221E" />
+  <!-- Round fawn pug head -->
+  <rect x="28" y="28" width="72" height="68" rx="22" fill="#E5B983" stroke="#231915" stroke-width="5" />
+  <!-- Forehead highlight & wrinkles -->
+  <rect x="46" y="36" width="36" height="8" rx="4" fill="#F5D7AE" />
+  <rect x="46" y="47" width="36" height="4" rx="2" fill="#8C6239" />
+  <!-- Dark pug muzzle mask -->
+  <rect x="42" y="60" width="44" height="28" rx="12" fill="#352824" />
+  <!-- Shiny derpy pug eyes -->
+  <circle cx="44" cy="59" r="8" fill="#120D0B" />
+  <circle cx="41" cy="56" r="2.6" fill="#FFFFFF" />
+  <circle cx="84" cy="59" r="8" fill="#120D0B" />
+  <circle cx="87" cy="56" r="2.6" fill="#FFFFFF" />
+  <!-- Pug nose -->
+  <rect x="57" y="63" width="14" height="9" rx="4" fill="#17110F" />
+  <rect x="59" y="65" width="4" height="2" rx="1" fill="#63524A" />
+  <!-- Cute pink tongue blep -->
+  <path d="M59 79 h10 v7 a5 5 0 0 1 -10 0 z" fill="#FF7A9E" stroke="#231915" stroke-width="2" />
+  <!-- Translucent cyan snot bubble -->
+  <circle cx="82" cy="70" r="12" fill="#7EE8FA" fill-opacity="0.72" stroke="#BDF4FF" stroke-width="3" />
+  <circle cx="77" cy="65" r="3.5" fill="#FFFFFF" />
+  <!-- Gemini-blue collar & gold star tag -->
+  <rect x="34" y="92" width="60" height="10" rx="5" fill="#4B8BFF" stroke="#231915" stroke-width="3" />
+  <circle cx="64" cy="106" r="7" fill="#FFD166" stroke="#231915" stroke-width="3" />
+  <!-- Floating Gemini 4-point star -->
+  <path d="M98 14 L102 25 L113 29 L102 33 L98 44 L94 33 L83 29 L94 25 Z" fill="#6EA8FE" stroke="#FFFFFF" stroke-width="1.5" />
+</svg>

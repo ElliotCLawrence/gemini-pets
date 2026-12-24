@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate Pets, Plugin & Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate pet bundles
+        run: |
+          set -euo pipefail
+          for dir in pets/*/; do
+            echo "Validating $dir"
+            node tools/process-spritesheet.mjs validate "$dir"
+          done
+
+      - name: Validate plugin manifests & hook script
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const plugin = JSON.parse(fs.readFileSync("plugin/plugin.json", "utf8"));
+            if (!plugin.name || !plugin.version || !plugin.description) {
+              throw new Error("plugin.json missing required fields");
+            }
+            const hooks = JSON.parse(fs.readFileSync("plugin/hooks.json", "utf8"));
+            if (!Object.keys(hooks).length) {
+              throw new Error("hooks.json has no hook entries");
+            }
+            console.log("Plugin manifests valid:", plugin.name, plugin.version);
+          '
+          node --check plugin/hooks/pet-hook.mjs
+
+      - name: Smoke-test lifecycle hook events
+        run: |
+          set -euo pipefail
+          for payload in \
+            '{"hookEventName":"SessionStart","conversationId":"ci-1"}' \
+            '{"hookEventName":"PreInvocation","invocationNum":0,"conversationId":"ci-1"}' \
+            '{"hookEventName":"PreToolUse","toolCall":{"name":"edit_file","args":{}},"conversationId":"ci-1"}' \
+            '{"hookEventName":"PostToolUse","toolCall":{"name":"edit_file","args":{}},"conversationId":"ci-1"}' \
+            '{"hookEventName":"Stop","terminationReason":"NO_TOOL_CALL","conversationId":"ci-1"}'
+          do
+            OUT=$(printf '%s' "$payload" | GEMINI_PETS_DIR="$PWD" node plugin/hooks/pet-hook.mjs)
+            if [[ "$OUT" != "{}" ]]; then
+              echo "Unexpected hook stdout: $OUT" >&2
+              exit 1
+            fi
+          done
+          node -e '
+            const fs = require("fs");
+            const st = JSON.parse(fs.readFileSync("state/pet_state.json", "utf8"));
+            if (st.state !== "ready" || st.conversationId !== "ci-1") {
+              throw new Error("Unexpected final pet_state.json: " + JSON.stringify(st));
+            }
+            console.log("Hook smoke test OK:", st);
+          '
+          rm -rf state
+
+      - name: Check shell script syntax & LF endings
+        run: |
+          set -euo pipefail
+          for f in start-mac.sh stop-mac.sh install-plugin-mac.sh; do
+            bash -n "$f"
+            if grep -q $'\r' "$f"; then
+              echo "CRLF detected in $f" >&2
+              exit 1
+            fi
+            echo "$f OK (syntax + LF)"
+          done
+
+  windows:
+    name: Build & Self-Test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build Release
+        run: dotnet build src/GeminiPets/GeminiPets.csproj -c Release --nologo
+
+      - name: Run headless self-test
+        shell: pwsh
+        run: |
+          $exe = "src/GeminiPets/bin/Release/net10.0-windows/GeminiPets.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) {
+            throw "Windows self-test failed with exit code $($p.ExitCode)"
+          }
+          Write-Host "Windows self-test passed!"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-pets-windows
+          path: src/GeminiPets/bin/Release/net10.0-windows/
+          retention-days: 14
+
+  macos:
+    name: Build & Self-Test (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build & run headless self-test
+        run: |
+          chmod +x start-mac.sh stop-mac.sh install-plugin-mac.sh
+          OUT=$(./start-mac.sh --self-test)
+          echo "$OUT"
+          if [[ "$OUT" != *"SELF_TEST_OK"* ]]; then
+            echo "macOS self-test did not report SELF_TEST_OK" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-pets-macos
+          path: macos/build/GeminiPets.app
+          retention-days: 14

@@ -1,0 +1,12 @@
+{
+  "name": "gemini-pets",
+  "displayName": "Gemini Pets (Cletus the Pug)",
+  "version": "1.1.0",
+  "description": "Codex-style animated Windows & macOS desktop pet companion for Antigravity and Gemini with live agent status hooks, Tuck Away & Mini modes, and custom pet hatching.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/pet wake Cletus and do a happy sneeze",
+    "/pet switch to mini mode",
+    "/hatch-pet create a pixel astronaut red panda companion"
+  ]
+}

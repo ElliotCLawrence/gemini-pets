@@ -1,0 +1,49 @@
+{
+  "id": "cletus",
+  "name": "Cletus",
+  "tagline": "Happy snorty snotty pug bud",
+  "spritesheet": "spritesheet.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "defaultScale": 3.5,
+  "idleQuips": [
+    "*snort* *puff*",
+    "*happy pug wheeze*",
+    "*snot bubble wobble*",
+    "*curly tail wag*",
+    "Need treats or Antigravity?",
+    "*sniff sniff* smells like bugs!"
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "frameMs": 260
+    },
+    "thinking": {
+      "row": 1,
+      "frames": 4,
+      "frameMs": 200
+    },
+    "working": {
+      "row": 2,
+      "frames": 4,
+      "frameMs": 130
+    },
+    "waiting": {
+      "row": 3,
+      "frames": 4,
+      "frameMs": 240
+    },
+    "ready": {
+      "row": 4,
+      "frames": 4,
+      "frameMs": 160
+    },
+    "error": {
+      "row": 5,
+      "frames": 4,
+      "frameMs": 240
+    }
+  }
+}

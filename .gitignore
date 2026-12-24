@@ -1,0 +1,13 @@
+# .NET build artifacts
+src/**/bin/
+src/**/obj/
+.vs/
+
+# macOS build artifacts
+macos/build/
+
+# Release staging
+dist/
+
+# Ephemeral local state & user window coordinates
+state/

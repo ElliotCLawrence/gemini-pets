@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create as draft (e.g. v1.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Package Windows Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish Release binary
+        run: >
+          dotnet publish src/GeminiPets/GeminiPets.csproj
+          -c Release
+          -r win-x64
+          --self-contained false
+          -o dist/windows/src/GeminiPets/bin/Release/net10.0-windows
+          --nologo
+
+      - name: Stage Windows bundle & self-test
+        shell: pwsh
+        run: |
+          $stage = "dist/windows"
+          Copy-Item -Path "pets","plugin","tools" -Destination $stage -Recurse -Force
+          Copy-Item -Path "Start-GeminiPet.cmd","Stop-GeminiPet.cmd","Install-PluginWindows.cmd","README.md" -Destination $stage -Force
+          $exe = "$stage/src/GeminiPets/bin/Release/net10.0-windows/GeminiPets.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) {
+            throw "Windows release self-test failed with exit code $($p.ExitCode)"
+          }
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/gemini-pets-windows-x64.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/gemini-pets-windows-x64.zip
+          retention-days: 14
+
+  build-macos:
+    name: Package macOS Release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build, self-test & zip macOS bundle
+        run: |
+          set -euo pipefail
+          chmod +x start-mac.sh stop-mac.sh install-plugin-mac.sh
+          ./start-mac.sh --self-test
+          STAGE="dist/macos"
+          mkdir -p "$STAGE/macos/build"
+          cp -R "macos/build/GeminiPets.app" "$STAGE/macos/build/"
+          cp -R pets plugin tools "$STAGE/"
+          cp start-mac.sh stop-mac.sh install-plugin-mac.sh README.md "$STAGE/"
+          chmod +x "$STAGE/start-mac.sh" "$STAGE/stop-mac.sh" "$STAGE/install-plugin-mac.sh"
+          (cd "$STAGE" && zip -r -y "../gemini-pets-macos.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/gemini-pets-macos.zip
+          retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            DRAFT_FLAG=""
+          else
+            TAG="${{ inputs.tag }}"
+            DRAFT_FLAG="--draft"
+          fi
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "Gemini Pets $TAG" \
+            --generate-notes \
+            $DRAFT_FLAG \
+            release-assets/gemini-pets-windows-x64.zip \
+            release-assets/gemini-pets-macos.zip

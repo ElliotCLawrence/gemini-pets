@@ -1,0 +1,47 @@
+{
+  "id": "gemini-spark",
+  "name": "Gemini Spark",
+  "tagline": "Floating starlight coding sprite",
+  "spritesheet": "spritesheet.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "defaultScale": 3.5,
+  "idleQuips": [
+    "\u2726 Orbiting calmly...",
+    "\u2726 Ready to spark ideas!",
+    "\u2726 Click to focus Antigravity",
+    "\u2726 Double-click for Gemini"
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "frameMs": 260
+    },
+    "thinking": {
+      "row": 1,
+      "frames": 4,
+      "frameMs": 180
+    },
+    "working": {
+      "row": 2,
+      "frames": 4,
+      "frameMs": 120
+    },
+    "waiting": {
+      "row": 3,
+      "frames": 4,
+      "frameMs": 220
+    },
+    "ready": {
+      "row": 4,
+      "frames": 4,
+      "frameMs": 150
+    },
+    "error": {
+      "row": 5,
+      "frames": 4,
+      "frameMs": 230
+    }
+  }
+}
