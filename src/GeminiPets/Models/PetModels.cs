@@ -29,8 +29,10 @@ namespace GeminiPets.Models
                 dir = dir.Parent;
             }
 
-            // Standalone exe downloaded outside the repo: store pets/ and state/ beside the executable
-            return AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            // Standalone exe downloaded outside the repo (e.g. Desktop/Downloads): keep data tidy in LocalAppData
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GeminiPets");
         }
 
         public static void EnsureDirectories()

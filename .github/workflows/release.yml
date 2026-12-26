@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create as draft (e.g. v1.0.0)"
+        description: "Release tag to create as draft (e.g. v1.1.0)"
         required: false
         type: string
 
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Package Windows Release
+    name: Package Windows Release (x64 & ARM64)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,37 +25,57 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish standalone Windows EXE
-        run: >
-          dotnet publish src/GeminiPets/GeminiPets.csproj
-          -c Release
-          -r win-x64
-          --self-contained false
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -o dist/windows
-          --nologo
-
-      - name: Stage Windows bundle & self-test
+      - name: Publish self-contained win-x64 & win-arm64 EXEs
         shell: pwsh
         run: |
-          $stage = "dist/windows"
-          Copy-Item -Path "pets","plugin","tools" -Destination $stage -Recurse -Force
-          Copy-Item -Path "Start-GeminiPet.cmd","Stop-GeminiPet.cmd","Install-PluginWindows.cmd","README.md" -Destination $stage -Force
-          $exe = "$stage/GeminiPets.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          dotnet publish src/GeminiPets/GeminiPets.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o dist/windows-x64 --nologo
+          if ($LASTEXITCODE -ne 0) { throw "win-x64 publish failed" }
+
+          dotnet publish src/GeminiPets/GeminiPets.csproj `
+            -c Release -r win-arm64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o dist/windows-arm64 --nologo
+          if ($LASTEXITCODE -ne 0) { throw "win-arm64 publish failed" }
+
+      - name: Verify, stage & zip Windows bundles
+        shell: pwsh
+        run: |
+          # Verify win-x64 by executing --self-test
+          $x64Dir = "dist/windows-x64"
+          Copy-Item -Path "pets","plugin","tools" -Destination $x64Dir -Recurse -Force
+          Copy-Item -Path "Start-GeminiPet.cmd","Stop-GeminiPet.cmd","Install-PluginWindows.cmd","README.md" -Destination $x64Dir -Force
+          $p = Start-Process -FilePath "$x64Dir/GeminiPets.exe" -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) {
-            throw "Windows release self-test failed with exit code $($p.ExitCode)"
+            throw "win-x64 self-test failed with exit code $($p.ExitCode)"
           }
-          Compress-Archive -Path "$stage/*" -DestinationPath "dist/gemini-pets-windows-x64.zip" -Force
-          Copy-Item "$stage/GeminiPets.exe" "dist/GeminiPets.exe" -Force
+          Copy-Item "$x64Dir/GeminiPets.exe" "dist/GeminiPets-win-x64.exe" -Force
+          Compress-Archive -Path "$x64Dir/*" -DestinationPath "dist/gemini-pets-windows-x64.zip" -Force
+
+          # Verify win-arm64 via PE Machine header (cannot execute ARM64 binary on x64 runner)
+          $armDir = "dist/windows-arm64"
+          $bytes = [System.IO.File]::ReadAllBytes("$armDir/GeminiPets.exe")
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          Write-Host ("win-arm64 PE Machine: 0x{0:X4}" -f $machine)
+          if ($machine -ne 0xAA64) {
+            throw ("Expected ARM64 (0xAA64), got 0x{0:X4}" -f $machine)
+          }
+          Copy-Item -Path "pets","plugin","tools" -Destination $armDir -Recurse -Force
+          Copy-Item -Path "Start-GeminiPet.cmd","Stop-GeminiPet.cmd","Install-PluginWindows.cmd","README.md" -Destination $armDir -Force
+          Copy-Item "$armDir/GeminiPets.exe" "dist/GeminiPets-win-arm64.exe" -Force
+          Compress-Archive -Path "$armDir/*" -DestinationPath "dist/gemini-pets-windows-arm64.zip" -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
           path: |
-            dist/GeminiPets.exe
+            dist/GeminiPets-win-x64.exe
             dist/gemini-pets-windows-x64.zip
+            dist/GeminiPets-win-arm64.exe
+            dist/gemini-pets-windows-arm64.zip
           retention-days: 14
 
   build-macos:

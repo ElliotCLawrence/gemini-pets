@@ -17,7 +17,10 @@ A Codex-style native desktop companion for **Google Antigravity** and **Gemini**
 ---
 
 ## Quick Start — Windows
-- **Prebuilt download**: Grab `GeminiPets.exe` or `gemini-pets-windows-x64.zip` from [**GitHub Releases**](https://github.com/ElliotCLawrence/gemini-pets/releases) (requires the .NET 10 Desktop Runtime).
+- **Prebuilt downloads (self-contained — no .NET runtime install needed!)** from [**GitHub Releases**](https://github.com/ElliotCLawrence/gemini-pets/releases):
+  - **Standard PC (`x64`)**: `GeminiPets-win-x64.exe` (or `gemini-pets-windows-x64.zip` with plugin & launcher scripts)
+  - **Surface / Snapdragon (`ARM64`)**: `GeminiPets-win-arm64.exe` (or `gemini-pets-windows-arm64.zip` with plugin & launcher scripts)
+  - Standalone `.exe` downloads automatically store `pets\` and `state\` under `%LOCALAPPDATA%\GeminiPets` so your Desktop/Downloads folder stays clean.
 - **From source**:
   - Launch: [`Start-GeminiPet.cmd`](./Start-GeminiPet.cmd)
   - Stop: [`Stop-GeminiPet.cmd`](./Stop-GeminiPet.cmd)
